@@ -2,3 +2,7 @@
 /data/students.lock
 /uploads/*
 !/uploads/.htaccess
+/vendor/
+/logs/app.log
+/composer.phar
+.env
