@@ -1,0 +1,4 @@
+/data/students.json
+/data/students.lock
+/uploads/*
+!/uploads/.htaccess
