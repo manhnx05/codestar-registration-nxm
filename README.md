@@ -1,38 +1,75 @@
 # Cổng đăng ký học Codestar
 
-Ứng dụng PHP thuần lưu đơn đăng ký trong `data/students.json`, không dùng framework hoặc cơ sở dữ liệu.
+Ứng dụng đăng ký học viết bằng PHP 8.1+, không dùng framework hoặc cơ sở dữ liệu. Đơn đăng ký được lưu trong file JSON; mã nguồn tổ chức theo OOP và Composer.
 
-Giao diện các trang dùng chung `templates/header.php` và `templates/footer.php`; tiêu đề từng trang được truyền qua biến `$pageTitle`.
+## Yêu cầu
 
-## Cách chạy ứng dụng
+- PHP 8.1 trở lên
+- Composer 2
+- Các PHP extension: `fileinfo`, `json`, `mbstring`, `openssl` và `zip`
 
-1. Cài PHP 8.1 trở lên và bật hai extension `mbstring` và `fileinfo`. Kiểm tra trong PowerShell:
+Kiểm tra PHP và extension trong PowerShell:
 
-   ```powershell
-   php -v
-   php -m | findstr /I "mbstring fileinfo"
-   ```
+```powershell
+php -v
+php -m | findstr /I "fileinfo json mbstring openssl zip"
+composer --version
+```
 
-   Nếu thiếu extension, chạy `php --ini` để tìm `php.ini`, bật `extension=mbstring` và `extension=fileinfo`, rồi mở terminal mới.
+Nếu thiếu extension, chạy `php --ini` để tìm `php.ini`, bật extension tương ứng rồi mở terminal mới.
 
-2. Mở terminal tại thư mục gốc dự án. Bảo đảm PHP có quyền ghi vào `data/` và `uploads/`. Tệp `data/students.json` sẽ được tự tạo nếu chưa có.
+## Cài đặt và chạy
 
-3. Khởi động máy chủ PHP dùng cho phát triển:
+Mở PowerShell tại thư mục gốc dự án. Lần đầu cài đặt, tạo file cấu hình và cài các package:
 
-   ```powershell
-   php -S 127.0.0.1:8000
-   ```
+```powershell
+Copy-Item .env.example .env
+composer install
+```
 
-4. Mở [http://127.0.0.1:8000](http://127.0.0.1:8000) trong trình duyệt. Dừng máy chủ bằng `Ctrl+C`.
+Nếu đã có `.env`, không cần sao chép lại. File này chứa cấu hình Admin và môi trường chạy, không chia sẻ hoặc commit file đó. Bản cấu hình mẫu dùng tài khoản Admin `admin@codestar.vn` với mật khẩu `admin123`; hãy đổi mật khẩu trước khi triển khai.
 
-Tài khoản quản trị mặc định: `admin@codestar.vn` / `admin123`.
+Khởi động máy chủ PHP dành cho phát triển:
 
-Ảnh được phân phối qua `image.php`, chỉ quản trị viên hoặc chính học viên sở hữu đơn mới xem được. `.htaccess` trong `uploads/` chặn truy cập trực tiếp và thực thi script trên Apache. Máy chủ PHP tích hợp bỏ qua `.htaccess`, vì vậy chỉ dùng nó để phát triển cục bộ; khi triển khai, hãy cấu hình web server để chặn truy cập trực tiếp vào `uploads/`.
+```powershell
+php -S 127.0.0.1:8000 -t public
+```
 
-## Ba lỗ hổng bảo mật đã chặn
+Mở <http://127.0.0.1:8000> trong trình duyệt. Dừng máy chủ bằng `Ctrl+C`.
 
-1. **XSS – chèn mã vào trang:** Người dùng có thể nhập nội dung giống mã HTML hoặc JavaScript. Trước khi hiện nội dung đó lên trang, hàm `e()` trong `lib/helpers.php` biến các ký tự đặc biệt thành văn bản thường. Vì vậy, mã do người dùng nhập không bị trình duyệt chạy.
-2. **CSRF – giả mạo thao tác gửi form:** Một trang lạ có thể tìm cách khiến trình duyệt gửi form thay cho bạn. Mỗi form có một mã bảo vệ riêng gắn với phiên đăng nhập; máy chủ kiểm tra mã này bằng `hash_equals()` trước khi nhận mọi yêu cầu POST.
-3. **Upload file nguy hiểm:** Kẻ xấu có thể đổi tên một chương trình thành ảnh để tải lên. Dự án kiểm tra loại ảnh thật, chỉ nhận JPEG/PNG/WebP và giới hạn 2MB; ảnh được đổi sang tên ngẫu nhiên. Thư mục upload chặn truy cập trực tiếp và chạy mã; ảnh chỉ được xem qua `image.php` sau khi kiểm tra quyền.
+PHP cần quyền ghi vào `data/`, `uploads/` và `logs/`. `data/students.json` được tạo khi ứng dụng cần đọc hoặc lưu dữ liệu; `logs/app.log` được Monolog tạo khi ghi log.
 
-Mật khẩu học viên được lưu bằng `password_hash()` và kiểm tra bằng `password_verify()`. File JSON được đọc/ghi với `JSON_THROW_ON_ERROR`; các thao tác đồng bộ dùng khóa file và ghi bằng `file_put_contents(..., LOCK_EX)`.
+## Cấu trúc chính
+
+```text
+data/                         Dữ liệu học viên dạng JSON
+logs/                         Log ứng dụng
+uploads/                      Ảnh riêng tư, nằm ngoài web root
+src/
+  Exceptions/                 Exception nghiệp vụ và validation
+  Models/                     Model Student
+  Repositories/               Interface và JSON repository
+  Services/                    Nghiệp vụ học viên và xác thực
+  Support/                     CSRF, session, flash message, escape HTML
+  bootstrap.php                Khởi tạo cấu hình, logger và dependency
+public/                        Các trang web và entry point
+templates/                     Header và footer dùng chung
+```
+
+## Kiến trúc OOP
+
+- `StudentRepository` định nghĩa các thao tác đọc và lưu học viên; `JsonStudentRepository` triển khai chúng bằng file JSON.
+- `StudentService` và `AuthService` nhận `StudentRepository` qua constructor (Dependency Injection), không tự phụ thuộc vào cách lưu dữ liệu.
+- Khi chuyển sang MySQL, có thể thêm `PdoStudentRepository implements StudentRepository` và đổi implementation trong `src/bootstrap.php`; không cần sửa các service.
+- `StudentService` phụ trách validate, upload, băm mật khẩu và lưu đơn. `AuthService` phụ trách đăng nhập, session và phân quyền.
+- Exception nghiệp vụ được xử lý ở tầng public; Monolog ghi log vào `logs/app.log` và giao diện chỉ hiển thị thông báo phù hợp.
+
+## Bảo mật
+
+1. **XSS (Cross-Site Scripting):** Dữ liệu được escape trước khi đưa vào HTML bằng `Helpers::e()`, sử dụng `htmlspecialchars($value, ENT_QUOTES, 'UTF-8')`.
+2. **CSRF (Cross-Site Request Forgery):** Token ngẫu nhiên được lưu trong session, gửi kèm form POST và xác thực bằng `hash_equals()` trước khi xử lý yêu cầu.
+3. **Upload file độc hại:** Ứng dụng kiểm tra MIME thật bằng `finfo`, chỉ nhận JPEG/PNG/WebP, giới hạn 2MB và đặt tên file ngẫu nhiên. `uploads/` nằm ngoài web root; `.htaccess` cũng chặn thực thi script trên Apache. Ảnh chỉ được phân phối qua `public/image.php` sau khi kiểm tra quyền truy cập.
+
+Mật khẩu học viên được lưu bằng `password_hash()` và kiểm tra bằng `password_verify()`. Khi đăng nhập, session ID được làm mới. Repository đọc/ghi JSON với `JSON_THROW_ON_ERROR` và dùng khóa file cùng `LOCK_EX` khi ghi.
+
+Máy chủ PHP tích hợp chỉ phù hợp để phát triển cục bộ. Khi triển khai, hãy cấu hình web server, HTTPS, quyền truy cập file và mật khẩu Admin phù hợp với môi trường production.
