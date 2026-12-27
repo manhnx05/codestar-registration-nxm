@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'helpers.php';
 $pageTitle = isset($pageTitle) && is_string($pageTitle) ? $pageTitle : 'Cổng đăng ký học Codestar';
 ?>
 <!doctype html>
@@ -9,7 +8,7 @@ $pageTitle = isset($pageTitle) && is_string($pageTitle) ? $pageTitle : 'Cổng �
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($pageTitle) ?></title>
+    <title><?= \App\Support\Helpers::e($pageTitle) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background: #f4f7fb; color: #1f2937; }
